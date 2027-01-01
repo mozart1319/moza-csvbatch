@@ -54,11 +54,11 @@ namespace CsvBatch.App
             DragDrop += OnDragDrop;
 
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(10) };
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 172));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 216));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
             Controls.Add(root);
 
             root.Controls.Add(BuildHeader(), 0, 0);
