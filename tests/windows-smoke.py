@@ -86,35 +86,37 @@ def main():
             print("process button rect:", btn.rectangle(), "enabled:", btn.is_enabled())
         except Exception as e:
             print("process button info failed:", e)
-        try:
-            btn.invoke()
-            print("process button invoked via UIA Invoke")
-        except Exception as e:
-            print("invoke failed, click_input fallback:", e)
-            btn.click_input()
+        btn.click_input()
+        print("process button clicked")
         time.sleep(2)
 
-        # Diagnostics: top-level windows + main window texts.
+        # Dismiss the "Open the output folder now?" message box with No.
+        # (Search the desktop: while the modal is up, the main-window spec
+        # may not resolve through pywinauto.)
+        dismissed = False
         try:
             from pywinauto import Desktop
-            for w in Desktop(backend="uia").windows():
-                try:
-                    print("top-level window:", repr(w.window_text()), w.element_info.class_name)
-                except Exception:
-                    pass
+            for _try in range(10):
+                for w in Desktop(backend="uia").windows():
+                    try:
+                        if w.element_info.class_name == "#32770" and w.window_text() == "Moza CSVBatch":
+                            print("found message box, UI texts:", " ".join(all_texts(w))[:300])
+                            w.child_window(title="No", control_type="Button").click_input()
+                            dismissed = True
+                            break
+                    except Exception:
+                        continue
+                if dismissed:
+                    break
+                time.sleep(1)
         except Exception as e:
-            print("desktop enumeration failed:", e)
-        print("texts after process click:", " ".join(all_texts(dlg))[:800])
-
-        # Dismiss the "Open the output folder now?" message box with No.
-        mb = app.window(title="Moza CSVBatch", control_type="Window")
-        try:
-            mb.wait("visible", timeout=10)
-            mb.child_window(title="No", control_type="Button").click_input()
-            print("dismissed open-folder prompt with No")
-        except Exception as e:
-            print("no message-box prompt dismissed:", e)
+            print("message-box dismissal failed:", e)
+        print("message box dismissed:", dismissed)
         time.sleep(1)
+        try:
+            print("texts after process:", " ".join(all_texts(dlg))[:800])
+        except Exception as e:
+            print("main window texts unavailable:", e)
 
         out_dir = os.path.join(os.environ["USERPROFILE"], "Documents", "CSVBatch Output")
         out_file = os.path.join(out_dir, "csvbatch-output.csv")
