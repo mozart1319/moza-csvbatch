@@ -30,7 +30,7 @@ jobs:
       - name: End-to-end Windows UI smoke test (load samples, process, verify output)
         shell: pwsh
         run: |
-          python -m pip install --quiet pywinauto
+          python -m pip install --quiet pywinauto Pillow
           python tests/windows-smoke.py "src\CsvBatch.App\bin\Release\net48\MozaCSVBatch.exe" "artifacts\app-screenshot.png"
           Get-ChildItem artifacts
 
