@@ -46,6 +46,18 @@ def main():
         find_button(dlg, "Load samples").click_input()
         time.sleep(1.5)
 
+        # Generic output-folder text for the listing screenshot (no runner path).
+        full_out = os.path.join(os.environ["USERPROFILE"], "Documents", "CSVBatch Output")
+        for c in dlg.descendants(control_type="Edit"):
+            try:
+                if "CSVBatch Output" in (c.window_text() or ""):
+                    c.set_edit_text("Documents\\CSVBatch Output")
+                    print("output folder shown generic for screenshot")
+                    break
+            except Exception:
+                continue
+        time.sleep(0.5)
+
         # Screenshot of the populated window for editors / listing.
         os.makedirs(os.path.dirname(os.path.abspath(shot)), exist_ok=True)
         img = None
@@ -84,6 +96,16 @@ def main():
         print("expected output rows from status:", expected_rows, "dedupe_switched:", dedupe_switched)
         if expected_rows is None:
             raise AssertionError("status line with row count not found: " + joined[:500])
+
+        for c in dlg.descendants(control_type="Edit"):
+            try:
+                if (c.window_text() or "") == "Documents\\CSVBatch Output":
+                    c.set_edit_text(full_out)
+                    print("output folder restored to:", full_out)
+                    break
+            except Exception:
+                continue
+        time.sleep(0.5)
 
         btn = find_button(dlg, "Process and save outputs")
         try:
