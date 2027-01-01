@@ -1,0 +1,97 @@
+name: build-windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 8 (for the core test harness only)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+
+      - name: Core logic tests (29 checks)
+        shell: pwsh
+        run: dotnet run --project tests/CsvBatch.Tests -c Release
+
+      - name: Build desktop app (.NET Framework 4.8)
+        shell: pwsh
+        run: dotnet build src/CsvBatch.App/CsvBatch.App.csproj -c Release
+
+      - name: Smoke-launch the app on Windows and capture a screenshot
+        shell: pwsh
+        run: |
+          $exe = "src\CsvBatch.App\bin\Release\net48\MozaCSVBatch.exe"
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 6
+          $p.Refresh()
+          Write-Host "ProcessId=$($p.Id) HasExited=$($p.HasExited) MainWindowTitle=$($p.MainWindowTitle)"
+          if ($p.HasExited) { throw "App exited immediately with code $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName System.Windows.Forms
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+          $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          $bmp.Save("$PWD\artifacts\app-screenshot.png")
+          $gfx.Dispose(); $bmp.Dispose()
+          Stop-Process -Id $p.Id -Force
+
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+
+      - name: Build installer and portable ZIP
+        shell: pwsh
+        run: |
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { $makensis = "C:\Program Files\NSIS\makensis.exe" }
+          & $makensis /V2 installer\MozaCSVBatch.nsi
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item installer\MozaCSVBatch-Setup-1.0.0.exe dist\
+          $port = "dist\MozaCSVBatch-Portable-1.0.0"
+          New-Item -ItemType Directory -Force $port | Out-Null
+          Copy-Item src\CsvBatch.App\bin\Release\net48\MozaCSVBatch.exe $port\
+          Copy-Item src\CsvBatch.App\bin\Release\net48\CsvBatch.Core.dll $port\
+          Copy-Item src\CsvBatch.App\bin\Release\net48\MozaCSVBatch.exe.config $port\
+          Copy-Item README.md, PRIVACY.md, LICENSE.txt $port\
+          Copy-Item samples $port\ -Recurse
+          Compress-Archive -Path "$port\*" -DestinationPath dist\MozaCSVBatch-Portable-1.0.0.zip
+          Get-ChildItem dist | Select-Object Name, Length
+
+
+      - name: Installer silent install, launch and uninstall test
+        shell: pwsh
+        run: |
+          $setup = "dist\MozaCSVBatch-Setup-1.0.0.exe"
+          $proc = Start-Process $setup -ArgumentList "/S" -PassThru -Wait
+          Write-Host "Setup exit code: $($proc.ExitCode)"
+          $installed = "$env:ProgramFiles\Moza\CSVBatch\MozaCSVBatch.exe"
+          if (-not (Test-Path $installed)) { throw "Installed exe not found at $installed" }
+          Get-ChildItem "$env:ProgramFiles\Moza\CSVBatch" -Recurse | Select-Object FullName, Length
+          $app = Start-Process $installed -PassThru
+          Start-Sleep -Seconds 5
+          $app.Refresh()
+          Write-Host "Installed app HasExited=$($app.HasExited) Title=$($app.MainWindowTitle)"
+          if ($app.HasExited) { throw "Installed app exited immediately" }
+          Stop-Process -Id $app.Id -Force
+          $uninst = "$env:ProgramFiles\Moza\CSVBatch\Uninstall.exe"
+          $u = Start-Process $uninst -ArgumentList "/S" -PassThru -Wait
+          Start-Sleep -Seconds 3
+          Write-Host "Uninstall exit code: $($u.ExitCode) exe still exists: $(Test-Path $installed)"
+          if (Test-Path $installed) { throw "Uninstall did not remove the app" }
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mozacsvbatch-1.0.0
+          path: |
+            dist/MozaCSVBatch-Setup-1.0.0.exe
+            dist/MozaCSVBatch-Portable-1.0.0.zip
+            artifacts/app-screenshot.png
+          if-no-files-found: error

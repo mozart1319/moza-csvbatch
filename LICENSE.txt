@@ -1,0 +1,28 @@
+Moza CSVBatch — License Terms
+Copyright (c) 2027 Moza Creator. All rights reserved.
+
+TRIAL
+You may install and use this software for evaluation ("trial") at no charge.
+The trial includes all features with a limit of 1,000 output data rows per
+processing run. The limit is shown in the app before saving.
+
+COMMERCIAL LICENSE
+A one-time payment of USD 4.99 per license grants a perpetual right to use
+the software without the trial row limit, on computers owned or controlled
+by the licensed user. The license key is personal to the purchaser; please
+do not share it. Licenses are currently issued personally by email
+(moozaa1319@gmail.com) after ordering.
+
+You may not redistribute the installer or the program files, resell license
+keys, or present the software as your own product. Backups for your own use
+are fine.
+
+NO WARRANTY
+The software is provided "as is", without warranty of any kind. Always keep
+backups of your original data files; Moza CSVBatch never modifies the files
+it reads, but output correctness for your data remains your responsibility.
+
+PRIVACY
+The software works fully offline and makes no network connections. See
+PRIVACY.md for details.
+
