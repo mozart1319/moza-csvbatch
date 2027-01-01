@@ -44,7 +44,16 @@ def main():
 
         # Screenshot of the populated window for editors / listing.
         os.makedirs(os.path.dirname(os.path.abspath(shot)), exist_ok=True)
-        dlg.capture_as_image().save(shot)
+        img = None
+        try:
+            img = dlg.capture_as_image()
+        except Exception as e:
+            print("capture_as_image failed, will fall back:", e)
+        if img is None:
+            from PIL import ImageGrab
+            r = dlg.rectangle()
+            img = ImageGrab.grab(bbox=(r.left, r.top, r.right, r.bottom))
+        img.save(shot)
         print("screenshot saved:", shot)
 
         texts = all_texts(dlg)
