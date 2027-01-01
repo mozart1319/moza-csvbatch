@@ -46,8 +46,11 @@ namespace CsvBatch.App
             _settings = AppSettings.Load();
             Text = Program.AppName + " " + Program.Version;
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(1180, 800);
             MinimumSize = new Size(880, 600);
+            var wa = Screen.PrimaryScreen.WorkingArea;
+            Size = new Size(
+                Math.Min(1180, Math.Max(880, wa.Width - 24)),
+                Math.Min(800, Math.Max(600, wa.Height - 24)));
             Font = new Font("Segoe UI", 9f);
             AllowDrop = true;
             DragEnter += OnDragEnter;
@@ -113,7 +116,6 @@ namespace CsvBatch.App
             var clear = new Button { Text = "Clear", AutoSize = true };
             clear.Click += (_, _) => { _files.Clear(); Recompute(); };
             bar.Controls.Add(add); bar.Controls.Add(samples); bar.Controls.Add(remove); bar.Controls.Add(clear);
-            group.Controls.Add(bar);
 
             _fileList = new ListView
             {
@@ -130,6 +132,7 @@ namespace CsvBatch.App
             _fileList.DragDrop += OnDragDrop;
             _fileList.SelectedIndexChanged += (_, _) => { };
             group.Controls.Add(_fileList);
+            group.Controls.Add(bar);
             return group;
         }
 
