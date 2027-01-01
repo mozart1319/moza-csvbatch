@@ -22,25 +22,17 @@ jobs:
         shell: pwsh
         run: dotnet build src/CsvBatch.App/CsvBatch.App.csproj -c Release
 
-      - name: Smoke-launch the app on Windows and capture a screenshot
+      - name: Set up Python (for Windows UI smoke test)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: End-to-end Windows UI smoke test (load samples, process, verify output)
         shell: pwsh
         run: |
-          $exe = "src\CsvBatch.App\bin\Release\net48\MozaCSVBatch.exe"
-          $p = Start-Process $exe -PassThru
-          Start-Sleep -Seconds 6
-          $p.Refresh()
-          Write-Host "ProcessId=$($p.Id) HasExited=$($p.HasExited) MainWindowTitle=$($p.MainWindowTitle)"
-          if ($p.HasExited) { throw "App exited immediately with code $($p.ExitCode)" }
-          Add-Type -AssemblyName System.Drawing
-          Add-Type -AssemblyName System.Windows.Forms
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
-          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
-          $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          New-Item -ItemType Directory -Force artifacts | Out-Null
-          $bmp.Save("$PWD\artifacts\app-screenshot.png")
-          $gfx.Dispose(); $bmp.Dispose()
-          Stop-Process -Id $p.Id -Force
+          python -m pip install --quiet pywinauto
+          python tests/windows-smoke.py "src\CsvBatch.App\bin\Release\net48\MozaCSVBatch.exe" "artifacts\app-screenshot.png"
+          Get-ChildItem artifacts
 
       - name: Install NSIS
         shell: pwsh
