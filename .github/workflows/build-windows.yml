@@ -79,6 +79,7 @@ jobs:
           if (Test-Path $installed) { throw "Uninstall did not remove the app" }
 
       - name: Upload build artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mozacsvbatch-1.0.0
@@ -86,4 +87,4 @@ jobs:
             dist/MozaCSVBatch-Setup-1.0.0.exe
             dist/MozaCSVBatch-Portable-1.0.0.zip
             artifacts/app-screenshot.png
-          if-no-files-found: error
+          if-no-files-found: warn

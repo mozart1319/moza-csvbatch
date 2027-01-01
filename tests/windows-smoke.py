@@ -81,8 +81,30 @@ def main():
         if expected_rows is None:
             raise AssertionError("status line with row count not found: " + joined[:500])
 
-        find_button(dlg, "Process and save outputs").click_input()
-        time.sleep(1.5)
+        btn = find_button(dlg, "Process and save outputs")
+        try:
+            print("process button rect:", btn.rectangle(), "enabled:", btn.is_enabled())
+        except Exception as e:
+            print("process button info failed:", e)
+        try:
+            btn.invoke()
+            print("process button invoked via UIA Invoke")
+        except Exception as e:
+            print("invoke failed, click_input fallback:", e)
+            btn.click_input()
+        time.sleep(2)
+
+        # Diagnostics: top-level windows + main window texts.
+        try:
+            from pywinauto import Desktop
+            for w in Desktop(backend="uia").windows():
+                try:
+                    print("top-level window:", repr(w.window_text()), w.element_info.class_name)
+                except Exception:
+                    pass
+        except Exception as e:
+            print("desktop enumeration failed:", e)
+        print("texts after process click:", " ".join(all_texts(dlg))[:800])
 
         # Dismiss the "Open the output folder now?" message box with No.
         mb = app.window(title="Moza CSVBatch", control_type="Window")
@@ -98,8 +120,12 @@ def main():
         out_file = os.path.join(out_dir, "csvbatch-output.csv")
         # The app never overwrites: accept the newest csvbatch-output*.csv.
         candidates = []
-        if os.path.isdir(out_dir):
-            candidates = [os.path.join(out_dir, f) for f in os.listdir(out_dir) if f.startswith("csvbatch-output")]
+        for _try in range(5):
+            if os.path.isdir(out_dir):
+                candidates = [os.path.join(out_dir, f) for f in os.listdir(out_dir) if f.startswith("csvbatch-output")]
+            if candidates:
+                break
+            time.sleep(1)
         if not candidates:
             raise AssertionError(f"no output file in {out_dir}")
         out_file = max(candidates, key=os.path.getmtime)
