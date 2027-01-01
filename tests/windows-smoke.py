@@ -36,6 +36,10 @@ def main():
     try:
         dlg = app.window(title_re=r"Moza CSVBatch.*")
         dlg.wait("visible", timeout=30)
+        try:
+            dlg.maximize()
+        except Exception as e:
+            print("maximize failed (continuing):", e)
         dlg.set_focus()
         time.sleep(1)
 
